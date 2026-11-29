@@ -47,6 +47,7 @@ Usage:
   inkpilot files                                  List workspace .tldr projects
   inkpilot brief [selection|page]                 Fetch token-efficient Markdown brief
   inkpilot context [pageId]                       Fetch structured canvas context JSON
+  inkpilot graph [projectDir | --file filePath] Read saved project graph and OKF metadata
   inkpilot tree <projectDir>                      List project artifacts/ tree
   inkpilot read-artifact <relPath>                Read external Markdown/text artifact
   inkpilot write-artifact <relPath> [--content S] Write artifact (reads stdin if --content omitted)
@@ -77,6 +78,19 @@ async function main() {
 	if (cmd === 'context') {
 		const qs = rest[0] ? `?pageId=${encodeURIComponent(rest[0])}` : ''
 		return print(await request('GET', `/api/canvas/context${qs}`))
+	}
+	if (cmd === 'graph') {
+		const [target, filePath] = rest
+		const query = new URLSearchParams()
+		if (target === '--file' && filePath && rest.length === 2) {
+			query.set('filePath', filePath)
+		} else if (target && !target.startsWith('-') && rest.length === 1) {
+			query.set('projectDir', target)
+		} else if (rest.length > 0) {
+			throw new Error('Usage: inkpilot graph [projectDir | --file filePath]')
+		}
+		const suffix = query.size ? `?${query}` : ''
+		return print(await request('GET', `/api/projects/graph${suffix}`))
 	}
 	if (cmd === 'tree' && rest[0]) {
 		return print(await request('GET', `/api/projects/tree?projectDir=${encodeURIComponent(rest[0])}`))

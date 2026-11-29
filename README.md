@@ -38,10 +38,14 @@ inkpilot health
 inkpilot brief selection
 inkpilot files
 inkpilot tree my-project
+inkpilot graph my-project
+inkpilot graph --file 'my-project/my-project.tldr'
 inkpilot read-artifact my-project/artifacts/spec.md
 inkpilot open "inkpilot://canvas/my-project/my-project.tldr#page:page"
 inkpilot docs
 ```
+
+With InkPilot 0.2.8, `inkpilot graph` reads the active project by default and returns its canvases, pages, references, and `okfBundle` summary. New projects include an OKF 0.3 bundle and an `llms.md` guide. Legacy InkPilot metadata is available through `legacyIndex`.
 
 ## Live API Docs (Single Source of Truth)
 
