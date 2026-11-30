@@ -26,8 +26,8 @@ When launched inside InkPilot Chat UI or embedded PTY terminal, these variables 
 
 ### 1. InkPilot MCP Tools (Preferred when registered)
 Streamable HTTP endpoint: `http://127.0.0.1:4310/mcp` (works directly in Claude Code, Codex, Cursor, and Antigravity).
-- **Canvas & URI**: `get_canvas_brief`, `get_canvas_context`, `resolve_canvas_uri`, `open_canvas_uri`
-  - Use `list_canvas_windows` to discover live windows. Pass `windowId` to `get_canvas_context` or `get_canvas_brief` to read the window's canvas, current page and selection without changing the desktop view.
+- **Canvas & URI**: `get_canvas_brief`, `get_canvas_context`, `resolve_canvas_uri`, `open_canvas_uri`, `export_canvas`
+  - Use `list_canvas_windows` to discover live windows. Pass `windowId` to `get_canvas_context`, `get_canvas_brief`, or `export_canvas` to inspect or render the window's active page as PNG/SVG without changing the desktop view.
 - **Reversible Edits**: `propose_canvas_actions`, `propose_canvas_page_delete`, `propose_canvas_page_duplicate`, `get_pending_diff`, `set_diff_decisions`, `apply_proposal`, `cancel_proposal`, `get_proposal_result`. Applying a proposal skips items explicitly marked `pending` or `rejected`. Items without a decision default to accepted.
 - **Projects & Artifacts**: `list_canvas_files`, `create_canvas_file`, `import_canvas_files`, `upgrade_canvas_project`, `switch_canvas_file`, `get_project_tree`, `get_project_graph` (project resources, pages, references, standard `okfBundle`, and legacy InkPilot `okf.json` metadata), `create_artifact`, `read_artifact`, `write_artifact`, `upload_doc_image`, `locate_artifact_on_canvas`
   - `import_canvas_files` accepts `{ files: [{ name, content }] }`. `content` is the canvas JSON text. Batch import and `upgrade_canvas_project` use the same project creation flow as the workspace UI and activate the resulting canvas.
@@ -70,7 +70,7 @@ Use `create_section` (adaptive container) or `create_frame` for logical groups, 
 
 ## Current Capability Notes
 
-- **Pages, Sections, and Frames:** Use `create_page` to add a page, `proposals.pageId` to target one, `create_section` for adaptive containers (auto-expands on drop), and `parentId` to place shapes inside a page, frame, or section.
+- **Pages, Sections, and Editing Actions:** Use `create_page` to add a page, `proposals.pageId` to target one, `create_section` for adaptive containers (auto-expands on drop), `parentId` to place shapes inside a page, frame, or section, and `create_draw`, `group_shapes`, `ungroup_shapes`, `rotate_shapes`, `reorder_shapes`, `align_shapes`, `distribute_shapes` in `propose_canvas_actions`.
 - **Resource URIs:** `inkpilot://canvas/<relPath>[#<pageId>[/<shapeId>]][?shapes=id1,id2&root=<workspaceRoot>]` — resolve via `resolve_canvas_uri`, navigate via `open_canvas_uri`.
 - **Connectors:** `create_arrow` supports `routing: 'arc' | 'elbow'` and `startAnchor` / `endAnchor` values `center | top | right | bottom | left`.
 - **Colors:** Use only these 13 tldraw v5 colors: `black`, `grey`, `light-violet`, `violet`, `blue`, `light-blue`, `yellow`, `orange`, `green`, `light-green`, `light-red`, `red`, `white`.
