@@ -35,6 +35,9 @@ InkPilot exposes a built-in **Streamable HTTP MCP** endpoint directly on its loc
 
 ```bash
 inkpilot health
+inkpilot list
+inkpilot call get_canvas_context '{"pageId":"page:page"}'
+inkpilot call upload_doc_image --file image-arguments.json
 inkpilot brief selection
 inkpilot files
 inkpilot tree my-project
@@ -44,6 +47,8 @@ inkpilot read-artifact my-project/artifacts/spec.md
 inkpilot open "inkpilot://canvas/my-project/my-project.tldr#page:page"
 inkpilot docs
 ```
+
+The CLI discovers tools from the running server. `inkpilot call` accepts an inline JSON object, `-` for stdin, or `--file PATH` for a local JSON file. It uses the same parameters and results as MCP.
 
 With InkPilot 0.2.8, `inkpilot graph` reads the active project by default and returns its canvases, pages, references, and `okfBundle` summary. New projects include an OKF 0.3 bundle and an `llms.md` guide. Legacy InkPilot metadata is available through `legacyIndex`.
 

@@ -3,14 +3,14 @@
  * InkPilot (墨图) 零依赖轻量 CLI（Node.js 20+）
  * 直接与本机 InkPilot 服务（$INKPILOT_API 或 http://127.0.0.1:4310）通信。
  */
-import fs from 'node:fs'
+const fs = require('node:fs')
 
 const API = (process.env.INKPILOT_API || process.env.AGENT_TLDRAW_URL || `http://127.0.0.1:${process.env.AGENT_TLDRAW_PORT || 4310}`).replace(/\/+$/, '')
 
-async function request(method, pathname, body) {
+async function request(method, pathname, body, extraHeaders = {}) {
 	const res = await fetch(`${API}${pathname}`, {
 		method,
-		headers: body !== undefined ? { 'Content-Type': 'application/json' } : undefined,
+		headers: { ...extraHeaders, ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
 		body: body !== undefined ? JSON.stringify(body) : undefined,
 	})
 	const text = await res.text()
@@ -27,12 +27,65 @@ async function request(method, pathname, body) {
 	return data
 }
 
-function print(data) {
+// InkPilot exposes a stateless Streamable HTTP MCP endpoint with JSON responses.
+async function mcp(method, params) {
+	const response = await request('POST', '/mcp', { jsonrpc: '2.0', id: 1, method, params }, {
+		Accept: 'application/json, text/event-stream',
+	})
+	if (response?.error) throw new Error(response.error.message || 'MCP request failed')
+	if (response?.id !== 1 || !response.result) throw new Error('InkPilot returned an invalid MCP response')
+	return response.result
+}
+
+async function listTools() {
+	let cursor
+	do {
+		const page = await mcp('tools/list', cursor ? { cursor } : {})
+		for (const tool of page.tools) {
+			const parameters = Object.keys(tool.inputSchema?.properties ?? {})
+			console.log(tool.name + (parameters.length ? ' (' + parameters.join(', ') + ')' : ''))
+		}
+		cursor = page.nextCursor
+	} while (cursor)
+}
+
+function readArguments(values) {
+	const [value, file] = values
+	let raw
+	if (values.length === 0) return {}
+	if (value === '--file' && values.length === 2 && file) raw = fs.readFileSync(file, 'utf8')
+	else if (value === '-' && values.length === 1) raw = fs.readFileSync(0, 'utf8')
+	else if (values.length === 1) raw = value
+	else throw new Error('Usage: inkpilot call <tool> [JSON | - | --file path]')
+	const args = JSON.parse(raw)
+	if (!args || typeof args !== 'object' || Array.isArray(args)) {
+		throw new Error('Tool arguments must be a JSON object')
+	}
+	return args
+}
+
+async function callTool(name, values) {
+	const result = await mcp('tools/call', { name, arguments: readArguments(values) })
+	const content = result.content?.[0]
+	if (result.isError) throw new Error(content?.text || 'InkPilot tool failed')
+	if (content?.type !== 'text') throw new Error('InkPilot returned an unsupported tool result')
+	if (name === 'get_canvas_brief') return print(content.text)
+	// InkPilot serializes JSON tool results as MCP text; preserve the original JSON structure.
+	let data
+	try {
+		data = JSON.parse(content.text)
+	} catch {
+		data = content.text
+	}
+	return print(data, false)
+}
+
+function print(data, unwrapMarkdown = true) {
 	if (typeof data === 'string') {
 		process.stdout.write(data.endsWith('\n') ? data : `${data}\n`)
 		return
 	}
-	if (data && typeof data === 'object' && typeof data.markdown === 'string') {
+	if (unwrapMarkdown && data && typeof data === 'object' && typeof data.markdown === 'string') {
 		process.stdout.write(data.markdown.endsWith('\n') ? data.markdown : `${data.markdown}\n`)
 		return
 	}
@@ -43,7 +96,7 @@ function usage() {
 	console.log(`InkPilot CLI (API: ${API})
 
 Usage:
-  inkpilot health                                 Check server status & active file
+  inkpilot list                                   List the running server's MCP tools\n  inkpilot call <tool> [JSON | - | --file path]    Call any tool with JSON, stdin or a JSON file\n  inkpilot health                                 Check server status & active file
   inkpilot files                                  List workspace .tldr projects
   inkpilot brief [selection|page]                 Fetch token-efficient Markdown brief
   inkpilot context [pageId]                       Fetch structured canvas context JSON
@@ -69,6 +122,8 @@ async function main() {
 		usage()
 		return
 	}
+	if (cmd === 'list' && rest.length === 0) return listTools()
+	if (cmd === 'call' && rest[0]) return callTool(rest[0], rest.slice(1))
 	if (cmd === 'health') return print(await request('GET', '/health'))
 	if (cmd === 'files') return print(await request('GET', '/api/files'))
 	if (cmd === 'brief') {
@@ -110,7 +165,7 @@ async function main() {
 		return print(await request('POST', '/api/workspace/open-uri', { uri: rest[0] }))
 	}
 	if (cmd === 'comments') return print(await request('GET', '/api/comments'))
-	if (cmd === 'git-log') return print(await request('GET', '/api/git/history'))
+	if (cmd === 'git-log') return print(await request('GET', '/api/git/log'))
 	if (cmd === 'pending') {
 		const qs = rest[0] ? `?filePath=${encodeURIComponent(rest[0])}` : ''
 		return print(await request('GET', `/api/proposals/pending${qs}`))
