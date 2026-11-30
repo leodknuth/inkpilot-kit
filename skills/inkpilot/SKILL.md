@@ -34,7 +34,7 @@ Streamable HTTP endpoint: `http://127.0.0.1:4310/mcp` (works directly in Claude 
   - `upload_doc_image` returns a Markdown-ready image URL and the artifact path. `locate_artifact_on_canvas` returns a canvas URI for a saved image or Markdown reference. Pass it to `open_canvas_uri` to navigate explicitly.
 - **Spatial comments**: `list_canvas_comments`, `add_canvas_comment`, `resolve_canvas_comment`, `edit_canvas_comment`, `delete_canvas_comment`, `delete_canvas_comment_thread`, `dispatch_canvas_comments`.
 - **Git**: `get_git_history`, `get_git_snapshot`, `commit_canvas`, `get_git_canvas_diff`, `propose_git_canvas_restore`, `set_git_version_note`. Pass `filePath` to history, snapshot, and commit tools to target a canvas without switching the user's view. Snapshots return `{ hash, content }`. For version notes, provide `filePath`, the full `hash`, and a single-line `note`. An empty note clears the annotation.
-- **Tana**: `tana_status`, `tana_search`, `tana_read_node`, `tana_open_node`, `tana_write_node`
+- **Tana**: `tana_status`, `tana_search`, `tana_read_node`, `tana_open_node`, `tana_write_node`, `tana_propose_card_refresh`, `tana_propose_child_graph`
 
 ### 2. `inkpilot` CLI (When MCP is unavailable)
 Run `inkpilot --help` or:
