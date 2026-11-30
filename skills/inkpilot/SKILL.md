@@ -27,9 +27,13 @@ When launched inside InkPilot Chat UI or embedded PTY terminal, these variables 
 ### 1. InkPilot MCP Tools (Preferred when registered)
 Streamable HTTP endpoint: `http://127.0.0.1:4310/mcp` (works directly in Claude Code, Codex, Cursor, and Antigravity).
 - **Canvas & URI**: `get_canvas_brief`, `get_canvas_context`, `resolve_canvas_uri`, `open_canvas_uri`
-- **Reversible Edits**: `propose_canvas_actions`, `get_pending_diff`, `set_diff_decisions`, `apply_proposal`, `cancel_proposal`, `get_proposal_result`
-- **Projects & Artifacts**: `list_canvas_files`, `create_canvas_file`, `switch_canvas_file`, `get_project_tree`, `get_project_graph` (project resources, pages, references, standard `okfBundle`, and legacy InkPilot `okf.json` metadata), `create_artifact`, `read_artifact`, `write_artifact`
-- **Comments & Git**: `list_canvas_comments`, `add_canvas_comment`, `resolve_canvas_comment`, `get_git_history`, `get_git_snapshot`, `commit_canvas`
+  - Use `list_canvas_windows` to discover live windows. Pass `windowId` to `get_canvas_context` or `get_canvas_brief` to read the window's canvas, current page and selection without changing the desktop view.
+- **Reversible Edits**: `propose_canvas_actions`, `get_pending_diff`, `set_diff_decisions`, `apply_proposal`, `cancel_proposal`, `get_proposal_result`. Applying a proposal skips items explicitly marked `pending` or `rejected`. Items without a decision default to accepted.
+- **Projects & Artifacts**: `list_canvas_files`, `create_canvas_file`, `import_canvas_files`, `upgrade_canvas_project`, `switch_canvas_file`, `get_project_tree`, `get_project_graph` (project resources, pages, references, standard `okfBundle`, and legacy InkPilot `okf.json` metadata), `create_artifact`, `read_artifact`, `write_artifact`, `upload_doc_image`, `locate_artifact_on_canvas`
+  - `import_canvas_files` accepts `{ files: [{ name, content }] }`. `content` is the canvas JSON text. Batch import and `upgrade_canvas_project` use the same project creation flow as the workspace UI and activate the resulting canvas.
+  - `upload_doc_image` returns a Markdown-ready image URL and the artifact path. `locate_artifact_on_canvas` returns a canvas URI for a saved image or Markdown reference. Pass it to `open_canvas_uri` to navigate explicitly.
+- **Spatial comments**: `list_canvas_comments`, `add_canvas_comment`, `resolve_canvas_comment`, `edit_canvas_comment`, `delete_canvas_comment`, `delete_canvas_comment_thread`, `dispatch_canvas_comments`.
+- **Git**: `get_git_history`, `get_git_snapshot`, `commit_canvas`, `set_git_version_note`. Pass `filePath` to history, snapshot, and commit tools to target a canvas without switching the user's view. Snapshots return `{ hash, content }`. For version notes, provide `filePath`, the full `hash`, and a single-line `note`. An empty note clears the annotation.
 - **Tana**: `tana_status`, `tana_search`, `tana_read_node`, `tana_open_node`, `tana_write_node`
 
 ### 2. `inkpilot` CLI (When MCP is unavailable)
