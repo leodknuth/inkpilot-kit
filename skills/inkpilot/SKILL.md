@@ -26,11 +26,12 @@ description: Operate InkPilot (墨图) canvases (.tldr / .tldraw) through the In
 
 ## GenUI 与浏览器分界
 
-- **创造交互式组件、工作台、仪表盘、生图台、计时器、播放器、计算器或可沉淀复用工具**：一律使用 `create_genui_surface`（字段 `{ x, y, w, h, title, subtitle, html, state }`），**不要使用 `create_browser_pane`**，也不要另起本地 HTTP 服务。
+- **创造交互式组件、工作台、仪表盘、生图台、计时器、播放器、计算器或可沉淀复用工具**：一律使用 `create_genui_surface`（字段 `{ x, y, w, h, title, subtitle, html, state }`），**不要使用 `create_browser_pane`**；哪怕需要配套本地后端 API，交互界面本身也必须用 `create_genui_surface`（前端直接 `fetch` 调接口），禁止把 `127.0.0.1` 工作台塞进 `browser-pane`。
 - **打开真实外部网页 URL（需地址栏/多标签/登录）或预览静态 `artifacts/*.html` 报告**：才使用 `create_browser_pane`。
-- GenUI 微应用运行在受控沙盒内，自动注入宿主 `--at-*` 液态玻璃主题变量（适配深浅色）与 `window.inkpilot` SDK（详见 `GET /api/genui/spec`）：
+- GenUI 微应用通过 Open Shadow DOM 直接挂载为画布原生节点（无 iframe 沙盒），原生继承宿主全部 `--at-*` 液态玻璃主题变量、支持同源直调 `/api/*`，并提供 `window.inkpilot` SDK（详见 `GET /api/genui/spec`）：
   - `getState()` / `setState(patch)` / `onState(fn)`：双向持久化状态进 `.tldr` 与 `okf.json`。
   - `getUpstream()` / `onUpstream(fn)`：接收画布箭头连入的上游 GenUI、`file-stack` 或文档数据，实现跨卡片实时联动。
+  - `spawn({ title, subtitle?, html, state?, w?, h?, connect? })`：直接在当前卡片右侧唤起新 GenUI 卡片并默认连箭头（例如点击单个任务唤起独立番茄钟）。
   - `assetUrl(absPath)` / `openFile(absPath, reveal?)`：零复制直显本地图片/音频/视频，或用系统默认应用打开。
   - `dispatchAgent(prompt, payload?)` / `resize(height)`：直发右侧 Agent 会话，或按内容自适应高度。
 - 迭代已有 GenUI 组件用 `update_shape` 更新 `html` / `state`。
