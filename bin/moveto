@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 /**
- * InkPilot (墨图) 零依赖轻量 CLI（Node.js 20+）
- * 直接与本机 InkPilot 服务（$INKPILOT_API 或 http://127.0.0.1:4310）通信。
+ * MoveTo (墨图) 零依赖轻量 CLI（Node.js 20+）
+ * 直接与本机 MoveTo 服务（$MOVETO_API 或 http://127.0.0.1:4310）通信。
  */
 const fs = require('node:fs')
 
-const API = (process.env.INKPILOT_API || process.env.AGENT_TLDRAW_URL || `http://127.0.0.1:${process.env.AGENT_TLDRAW_PORT || 4310}`).replace(/\/+$/, '')
+const API = (process.env.MOVETO_API || process.env.AGENT_TLDRAW_URL || `http://127.0.0.1:${process.env.AGENT_TLDRAW_PORT || 4310}`).replace(/\/+$/, '')
 
 async function request(method, pathname, body, extraHeaders = {}) {
 	const res = await fetch(`${API}${pathname}`, {
@@ -27,13 +27,13 @@ async function request(method, pathname, body, extraHeaders = {}) {
 	return data
 }
 
-// InkPilot exposes a stateless Streamable HTTP MCP endpoint with JSON responses.
+// MoveTo exposes a stateless Streamable HTTP MCP endpoint with JSON responses.
 async function mcp(method, params) {
 	const response = await request('POST', '/mcp', { jsonrpc: '2.0', id: 1, method, params }, {
 		Accept: 'application/json, text/event-stream',
 	})
 	if (response?.error) throw new Error(response.error.message || 'MCP request failed')
-	if (response?.id !== 1 || !response.result) throw new Error('InkPilot returned an invalid MCP response')
+	if (response?.id !== 1 || !response.result) throw new Error('MoveTo returned an invalid MCP response')
 	return response.result
 }
 
@@ -57,7 +57,7 @@ function readArguments(values) {
 	else if (value === '-' && values.length === 1) raw = fs.readFileSync(0, 'utf8')
 	else if (values.length === 1 && value.startsWith('@') && value.length > 1) raw = fs.readFileSync(value.slice(1), 'utf8')
 	else if (values.length === 1) raw = value
-	else throw new Error('Usage: inkpilot call <tool> [JSON | - | @file.json | --file path]')
+	else throw new Error('Usage: moveto call <tool> [JSON | - | @file.json | --file path]')
 	const args = JSON.parse(raw)
 	if (!args || typeof args !== 'object' || Array.isArray(args)) {
 		throw new Error('Tool arguments must be a JSON object')
@@ -68,10 +68,10 @@ function readArguments(values) {
 async function callTool(name, values) {
 	const result = await mcp('tools/call', { name, arguments: readArguments(values) })
 	const content = result.content?.[0]
-	if (result.isError) throw new Error(content?.text || 'InkPilot tool failed')
-	if (content?.type !== 'text') throw new Error('InkPilot returned an unsupported tool result')
+	if (result.isError) throw new Error(content?.text || 'MoveTo tool failed')
+	if (content?.type !== 'text') throw new Error('MoveTo returned an unsupported tool result')
 	if (name === 'get_canvas_brief') return print(content.text)
-	// InkPilot serializes JSON tool results as MCP text; preserve the original JSON structure.
+	// MoveTo serializes JSON tool results as MCP text; preserve the original JSON structure.
 	let data
 	try {
 		data = JSON.parse(content.text)
@@ -94,27 +94,36 @@ function print(data, unwrapMarkdown = true) {
 }
 
 function usage() {
-	console.log(`InkPilot CLI (API: ${API})
+	console.log(`MoveTo CLI (API: ${API})
 
 Usage:
-  inkpilot list                                   List the running server's MCP tools\n  inkpilot call <tool> [JSON | - | @file | --file path] Call any tool with JSON, stdin or a JSON file\n  inkpilot app list [query]                       Discover user GenUI apps (L0)\n  inkpilot app help <appId>                       Inspect a single user GenUI app (L1)\n  inkpilot app run <appId> <action> [JSON | @file | -] Invoke a user GenUI app action\n  inkpilot health                                 Check server status & active file
-  inkpilot files                                  List workspace .tldr projects
-  inkpilot brief [selection|page]                 Fetch token-efficient Markdown brief
-  inkpilot context [pageId]                       Fetch structured canvas context JSON
-  inkpilot graph [projectDir | --file filePath] Read saved project graph and OKF metadata
-  inkpilot tree <projectDir>                      List project artifacts/ tree
-  inkpilot read-artifact <relPath>                Read external Markdown/text artifact
-  inkpilot write-artifact <relPath> [--content S] Write artifact (reads stdin if --content omitted)
-  inkpilot resolve <inkpilot://...>               Resolve an InkPilot resource URI
-  inkpilot open <inkpilot://...>                  Focus InkPilot UI on a resource URI
-  inkpilot comments                               List spatial comment threads
-  inkpilot git-log                                Inspect Git history for active canvas
-  inkpilot propose '<JSON actions>' [--summary S] Submit reviewable Diff proposal
-  inkpilot pending                                Inspect pending Diff items
-  inkpilot apply <proposalId>                     Apply pending Diff to canvas
-  inkpilot status <proposalId>                    Check proposal review status
-  inkpilot cancel <proposalId>                    Withdraw pending proposal
-  inkpilot docs                                   Print live /docs, /openapi.json & /mcp URLs`)
+  moveto list                                      List the running server's MCP tools
+  moveto call <tool> [JSON | - | @file | --file p] Call any tool with JSON, stdin or a JSON file
+  moveto app list [query]                          Discover user GenUI apps & Tier 2 packages (L0)
+  moveto app help <appId>                          Inspect a single user GenUI app (L1)
+  moveto app run <appId> <action> [JSON | @file | -] Invoke a user GenUI app action
+  moveto genui-spec                                Inspect GenUI Bridge & window.moveto SDK spec
+  moveto genui-library                             List saved GenUI templates & app packages (L0)
+  moveto genui-dock                                List mounted right-dock GenUI slots (L0)
+  moveto genui-health [id]                         Inspect live frontend GenUI runtime health
+  moveto health                                    Check server status & active file
+  moveto files                                     List workspace .tldr projects
+  moveto brief [selection|page]                    Fetch token-efficient Markdown brief
+  moveto context [pageId]                          Fetch structured canvas context JSON
+  moveto graph [projectDir | --file filePath]      Read saved project graph and OKF metadata
+  moveto tree <projectDir>                         List project artifacts/ tree
+  moveto read-artifact <relPath>                   Read external Markdown/text artifact
+  moveto write-artifact <relPath> [--content S]    Write artifact (reads stdin if --content omitted)
+  moveto resolve <moveto://...>                    Resolve a MoveTo resource URI
+  moveto open <moveto://...>                       Focus MoveTo UI on a resource URI
+  moveto comments                                  List spatial comment threads
+  moveto git-log                                   Inspect Git history for active canvas
+  moveto propose '<JSON actions>' [--summary S]    Submit reviewable Diff proposal
+  moveto pending                                   Inspect pending Diff items
+  moveto apply <proposalId>                        Apply pending Diff to canvas
+  moveto status <proposalId>                       Check proposal review status
+  moveto cancel <proposalId>                       Withdraw pending proposal
+  moveto docs                                      Print live /docs, /openapi.json & /mcp URLs`)
 }
 
 async function main() {
@@ -138,7 +147,14 @@ async function main() {
 			const args = readArguments(appRest.slice(2))
 			return print(await request('POST', `/api/genui/apps/${encodeURIComponent(appRest[0])}/invoke`, { action: appRest[1], args }), false)
 		}
-		throw new Error('Usage: inkpilot app <list [query] | help <appId> | run <appId> <action> [JSON | @file | -]>')
+		throw new Error('Usage: moveto app <list [query] | help <appId> | run <appId> <action> [JSON | @file | -]>')
+	}
+	if (cmd === 'genui-spec') return print(await request('GET', '/api/genui/spec'), false)
+	if (cmd === 'genui-library') return print(await request('GET', '/api/genui/library'), false)
+	if (cmd === 'genui-dock') return print(await request('GET', '/api/genui/dock'), false)
+	if (cmd === 'genui-health') {
+		const qs = rest[0] ? `?id=${encodeURIComponent(rest[0])}` : ''
+		return print(await request('GET', `/api/genui/health${qs}`), false)
 	}
 	if (cmd === 'health') return print(await request('GET', '/health'))
 	if (cmd === 'files') return print(await request('GET', '/api/files'))
@@ -158,7 +174,7 @@ async function main() {
 		} else if (target && !target.startsWith('-') && rest.length === 1) {
 			query.set('projectDir', target)
 		} else if (rest.length > 0) {
-			throw new Error('Usage: inkpilot graph [projectDir | --file filePath]')
+			throw new Error('Usage: moveto graph [projectDir | --file filePath]')
 		}
 		const suffix = query.size ? `?${query}` : ''
 		return print(await request('GET', `/api/projects/graph${suffix}`))
@@ -178,7 +194,7 @@ async function main() {
 		return print(await request('GET', `/api/canvas/resource?uri=${encodeURIComponent(rest[0])}`))
 	}
 	if (cmd === 'open' && rest[0]) {
-		return print(await request('POST', '/api/workspace/open-uri', { uri: rest[0] }))
+		return print(await request('POST', '/api/canvas/open-uri', { uri: rest[0] }))
 	}
 	if (cmd === 'comments') return print(await request('GET', '/api/comments'))
 	if (cmd === 'git-log') return print(await request('GET', '/api/git/log'))
@@ -210,6 +226,6 @@ async function main() {
 }
 
 main().catch((err) => {
-	console.error(`inkpilot: ${err instanceof Error ? err.message : String(err)}`)
+	console.error(`moveto: ${err instanceof Error ? err.message : String(err)}`)
 	process.exit(1)
 })

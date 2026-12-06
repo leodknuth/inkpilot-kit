@@ -7,11 +7,11 @@ const { tmpdir } = require('node:os')
 const path = require('node:path')
 const { test } = require('node:test')
 
-const bin = path.resolve(__dirname, '../bin/inkpilot')
+const bin = path.resolve(__dirname, '../bin/moveto')
 
 function run(baseUrl, args, input) {
 	const child = spawn(process.execPath, [bin, ...args], {
-		env: { ...process.env, INKPILOT_API: baseUrl }, timeout: 5000, stdio: ['pipe', 'pipe', 'pipe'],
+		env: { ...process.env, MOVETO_API: baseUrl }, timeout: 5000, stdio: ['pipe', 'pipe', 'pipe'],
 	})
 	let stdout = ''
 	let stderr = ''
@@ -29,6 +29,10 @@ test('discovers live MCP tools and preserves native JSON arguments and results',
 			res.end(JSON.stringify({ commits: [] }))
 			return
 		}
+		if (req.url?.startsWith('/api/genui/health')) {
+			res.end(JSON.stringify({ ok: true, count: 1, records: [{ id: 'dock:app-1', status: 'ok', error: null }] }))
+			return
+		}
 		if (req.url === '/api/genui/apps/app-1/invoke') {
 			const chunks = []
 			for await (const chunk of req) chunks.push(chunk)
@@ -37,11 +41,11 @@ test('discovers live MCP tools and preserves native JSON arguments and results',
 			return
 		}
 		if (req.url?.startsWith('/api/genui/apps?appId=')) {
-			res.end(JSON.stringify({ ok: true, level: 'L1', app: { appId: 'app-1' } }))
+			res.end(JSON.stringify({ ok: true, level: 'L1', app: { id: 'app-1', appId: 'app-1' } }))
 			return
 		}
 		if (req.url?.startsWith('/api/genui/apps')) {
-			res.end(JSON.stringify({ ok: true, level: 'L0', apps: [{ appId: 'app-1' }] }))
+			res.end(JSON.stringify({ ok: true, level: 'L0', apps: [{ id: 'app-1', appId: 'app-1' }] }))
 			return
 		}
 		const chunks = []
@@ -57,7 +61,7 @@ test('discovers live MCP tools and preserves native JSON arguments and results',
 			envelope.result = { isError: true, content: [{ type: 'text', text: 'Tool unavailable' }] }
 		} else {
 			const text = params.name === 'get_canvas_brief'
-				? '<inkpilot_context>Page</inkpilot_context>'
+				? '<moveto_context>Page</moveto_context>'
 				: JSON.stringify({ echo: params.arguments, markdown: '# Data' })
 			envelope.result = { content: [{ type: 'text', text }] }
 		}
@@ -71,7 +75,7 @@ test('discovers live MCP tools and preserves native JSON arguments and results',
 	assert.deepEqual(listed, { code: 0, stdout: 'new_live_tool (value)\nget_canvas_brief\n', stderr: '' })
 	assert.deepEqual(requests.slice(0, 2).map(({ params }) => params), [{}, { cursor: 'next' }])
 
-	const dir = await mkdtemp(path.join(tmpdir(), 'inkpilot-kit-test-'))
+	const dir = await mkdtemp(path.join(tmpdir(), 'moveto-kit-test-'))
 	t.after(() => rm(dir, { recursive: true, force: true }))
 	const jsonPath = path.join(dir, 'tool args.json')
 	const data = { value: { enabled: true, labels: ['节点', 'file name'] } }
@@ -86,12 +90,13 @@ test('discovers live MCP tools and preserves native JSON arguments and results',
 		assert.equal(called.code, 0)
 		assert.deepEqual(JSON.parse(called.stdout), { echo: data, markdown: '# Data' })
 	}
-	assert.equal((await run(baseUrl, ['call', 'get_canvas_brief'])).stdout, '<inkpilot_context>Page</inkpilot_context>\n')
+	assert.equal((await run(baseUrl, ['call', 'get_canvas_brief'])).stdout, '<moveto_context>Page</moveto_context>\n')
 	const error = await run(baseUrl, ['call', 'unknown'])
 	assert.equal(error.code, 1)
 	assert.match(error.stderr, /Tool unavailable/)
 	assert.match((await run(baseUrl, ['call', 'new_live_tool', '[]'])).stderr, /JSON object/)
 	assert.deepEqual(JSON.parse((await run(baseUrl, ['git-log'])).stdout), { commits: [] })
+	assert.equal(JSON.parse((await run(baseUrl, ['genui-health', 'app-1'])).stdout).records[0].status, 'ok')
 	assert.equal(JSON.parse((await run(baseUrl, ['app', 'list'])).stdout).level, 'L0')
 	assert.equal(JSON.parse((await run(baseUrl, ['app', 'help', 'app-1'])).stdout).level, 'L1')
 	assert.deepEqual(
