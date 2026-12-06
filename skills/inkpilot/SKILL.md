@@ -24,9 +24,20 @@ description: Operate InkPilot (墨图) canvases (.tldr / .tldraw) through the In
 4. 已提交的提议若要改，先撤回旧提议再发新的；同一画布同时只应有一个待审提议。
 5. 提交后人工审核是异步的，不要在同一轮反复查询结果。
 
+## GenUI 与浏览器分界
+
+- **创造交互式组件、工作台、仪表盘、生图台、计时器、播放器、计算器或可沉淀复用工具**：一律使用 `create_genui_surface`（字段 `{ x, y, w, h, title, subtitle, html, state }`），**不要使用 `create_browser_pane`**，也不要另起本地 HTTP 服务。
+- **打开真实外部网页 URL（需地址栏/多标签/登录）或预览静态 `artifacts/*.html` 报告**：才使用 `create_browser_pane`。
+- GenUI 微应用运行在受控沙盒内，自动注入宿主 `--at-*` 液态玻璃主题变量（适配深浅色）与 `window.inkpilot` SDK（详见 `GET /api/genui/spec`）：
+  - `getState()` / `setState(patch)` / `onState(fn)`：双向持久化状态进 `.tldr` 与 `okf.json`。
+  - `getUpstream()` / `onUpstream(fn)`：接收画布箭头连入的上游 GenUI、`file-stack` 或文档数据，实现跨卡片实时联动。
+  - `assetUrl(absPath)` / `openFile(absPath, reveal?)`：零复制直显本地图片/音频/视频，或用系统默认应用打开。
+  - `dispatchAgent(prompt, payload?)` / `resize(height)`：直发右侧 Agent 会话，或按内容自适应高度。
+- 迭代已有 GenUI 组件用 `update_shape` 更新 `html` / `state`。
+
 ## 字段速记
 
-- 图形与便签的正文是 `text`；`title` 只用于 Markdown 文档和 Tana 节点。
+- 图形与便签的正文是 `text`；`title` 用于 Markdown 文档、Tana 节点与 GenUI 组件。
 - 连线用 `from` / `to` 引用节点 ID；`routing` 默认正交折线。
 - 颜色取 13 个 tldraw v5 标准值。写错字段会被直接拒绝，不会静默丢弃。
 
