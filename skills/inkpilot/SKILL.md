@@ -31,13 +31,14 @@ description: Operate InkPilot (墨图) canvases (.tldr / .tldraw) through the In
 - GenUI 微应用通过 Open Shadow DOM 直接挂载为画布原生节点或右侧「组件」全局常驻栏（无 iframe 沙盒），原生继承宿主全部 `--at-*` 液态玻璃主题变量、支持同源直调 `/api/*`，并提供 `window.inkpilot` SDK（详见 `GET /api/genui/spec`）：
   - `getState()` / `setState(patch)` / `onState(fn)`：画布卡片持久化至 `.tldr` 与 `okf.json`；右侧全局栏槽位跨项目持久至本地 SQLite。
   - `store.put / list / search / delete`：基于内置 Node 24 `node:sqlite` + FTS5 的轻量文档集合底座（如灵感笔记、任务库、生图记录），支持中文子串检索，且与 MCP/CLI（`put_genui_doc` / `list_genui_docs` / `search_genui_docs` / `delete_genui_doc`）共享同一数据源。
+  - `onAction(name, handler)` + `<script type="application/inkpilot-manifest+json">`：声明双栖微软件语义膜（`summary`、`taste`、`collections`、`actions`）并注册动作处理器；写一次即可同时供 UI、无头服务端与外部 Agent 调用。
   - `getUpstream()` / `onUpstream(fn)`：接收画布箭头连入的上游 GenUI、`file-stack` 或文档数据，实现跨卡片实时联动。
   - `spawn({ title, subtitle?, html, state?, w?, h?, connect? })`：在画布唤起新 GenUI 卡片（画布卡片在右侧自动连箭头，全局侧栏落在当前画布视口中心）。
   - `assetUrl(absPath)` / `openFile(absPath, reveal?)`：零复制直显本地图片/音频/视频，或用系统默认应用打开。
   - `dispatchAgent(prompt, payload?)` / `resize(height)`：直发右侧 Agent 会话，或按内容自适应高度。
-- 迭代已有 GenUI 组件用 `update_shape` 更新 `html` / `state`。
-- 提交 GenUI 提案时，服务端会自动执行脚本语法与轻 DOM 初始化预检（失败直接 `400` 返回原因并阻断脏提案进入画布）；也可提前调 `eval_genui_html` 独立预检，提交后可通过 `get_pending_diff` 查看客户端真实挂载后的 `runtimeHealth`。
-- 组件库与全局侧栏挂载和 UI 完全对等：可用 `get_genui_spec`、`list_genui_library`、`save_genui_template`、`delete_genui_template` 及 `list_genui_dock`、`mount_genui_dock`、`reorder_genui_dock`、`unmount_genui_dock`；CLI 传大段 JSON 支持 `@file.json` 或 `-`（stdin）。
+- **L0 / L1 / L2 渐进式披露**：`list_genui_library`、`list_genui_dock`、`discover_user_apps` 与 `<global_genui>` 默认仅返回 L0 轻量索引（永不含 HTML）；`resolve_canvas_uri` 对 `genui-surface` 默认返回 L1 业务状态与语义膜；仅在迭代代码或排障时按需调用 `get_genui_template(id, section?)` 或 `resolve_canvas_uri(..., { includeSource: true })` 拉取单组件 L2 源码。
+- **用户微软件独立 CLI / MCP**：用 `discover_user_apps` / `invoke_user_app`、`inkpilot app list|help|run` 或按组件隔离的 `/mcp/apps/:appId` 调用用户自定义组件动作，不污染系统工具表。
+- 提交 GenUI 提案与沉淀时，服务端自动执行脚本语法、Manifest 与轻 DOM 预检（失败直接 `400` 阻断）；也可提前调 `eval_genui_html`，提交后通过 `get_pending_diff` 查看 `runtimeHealth`。CLI 传大段 JSON 支持 `@file.json` 或 `-`（stdin）。
 
 ## 字段速记
 
