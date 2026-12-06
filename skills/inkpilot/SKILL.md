@@ -28,15 +28,16 @@ description: Operate InkPilot (墨图) canvases (.tldr / .tldraw) through the In
 
 - **创造交互式组件、工作台、仪表盘、生图台、计时器、播放器、计算器或可沉淀复用工具**：一律使用 `create_genui_surface`（字段 `{ x, y, w, h, title, subtitle, html, state }`），**不要使用 `create_browser_pane`**；哪怕需要配套本地后端 API，交互界面本身也必须用 `create_genui_surface`（前端直接 `fetch` 调接口），禁止把 `127.0.0.1` 工作台塞进 `browser-pane`。
 - **打开真实外部网页 URL（需地址栏/多标签/登录）或预览静态 `artifacts/*.html` 报告**：才使用 `create_browser_pane`。
-- GenUI 微应用通过 Open Shadow DOM 直接挂载为画布原生节点（无 iframe 沙盒），原生继承宿主全部 `--at-*` 液态玻璃主题变量、支持同源直调 `/api/*`，并提供 `window.inkpilot` SDK（详见 `GET /api/genui/spec`）：
-  - `getState()` / `setState(patch)` / `onState(fn)`：双向持久化状态进 `.tldr` 与 `okf.json`。
+- GenUI 微应用通过 Open Shadow DOM 直接挂载为画布原生节点或右侧「组件」全局常驻栏（无 iframe 沙盒），原生继承宿主全部 `--at-*` 液态玻璃主题变量、支持同源直调 `/api/*`，并提供 `window.inkpilot` SDK（详见 `GET /api/genui/spec`）：
+  - `getState()` / `setState(patch)` / `onState(fn)`：画布卡片持久化至 `.tldr` 与 `okf.json`；右侧全局栏槽位跨项目持久至本地 SQLite。
+  - `store.put / list / search / delete`：基于内置 Node 24 `node:sqlite` + FTS5 的轻量文档集合底座（如灵感笔记、任务库、生图记录），支持中文子串检索，且与 MCP/CLI（`put_genui_doc` / `list_genui_docs` / `search_genui_docs` / `delete_genui_doc`）共享同一数据源。
   - `getUpstream()` / `onUpstream(fn)`：接收画布箭头连入的上游 GenUI、`file-stack` 或文档数据，实现跨卡片实时联动。
-  - `spawn({ title, subtitle?, html, state?, w?, h?, connect? })`：直接在当前卡片右侧唤起新 GenUI 卡片并默认连箭头（例如点击单个任务唤起独立番茄钟）。
+  - `spawn({ title, subtitle?, html, state?, w?, h?, connect? })`：在画布唤起新 GenUI 卡片（画布卡片在右侧自动连箭头，全局侧栏落在当前画布视口中心）。
   - `assetUrl(absPath)` / `openFile(absPath, reveal?)`：零复制直显本地图片/音频/视频，或用系统默认应用打开。
   - `dispatchAgent(prompt, payload?)` / `resize(height)`：直发右侧 Agent 会话，或按内容自适应高度。
 - 迭代已有 GenUI 组件用 `update_shape` 更新 `html` / `state`。
 - 提交 GenUI 提案时，服务端会自动执行脚本语法与轻 DOM 初始化预检（失败直接 `400` 返回原因并阻断脏提案进入画布）；也可提前调 `eval_genui_html` 独立预检，提交后可通过 `get_pending_diff` 查看客户端真实挂载后的 `runtimeHealth`。
-- 组件库读写与画布 UI 对等：可用 `get_genui_spec`、`list_genui_library`、`save_genui_template`（传 `id` 原地更新母版）与 `delete_genui_template`；CLI 传大段 JSON 支持 `@file.json` 或 `-`（stdin）。
+- 组件库与全局侧栏挂载和 UI 完全对等：可用 `get_genui_spec`、`list_genui_library`、`save_genui_template`、`delete_genui_template` 及 `list_genui_dock`、`mount_genui_dock`、`reorder_genui_dock`、`unmount_genui_dock`；CLI 传大段 JSON 支持 `@file.json` 或 `-`（stdin）。
 
 ## 字段速记
 
