@@ -35,7 +35,8 @@ description: Operate InkPilot (墨图) canvases (.tldr / .tldraw) through the In
   - `assetUrl(absPath)` / `openFile(absPath, reveal?)`：零复制直显本地图片/音频/视频，或用系统默认应用打开。
   - `dispatchAgent(prompt, payload?)` / `resize(height)`：直发右侧 Agent 会话，或按内容自适应高度。
 - 迭代已有 GenUI 组件用 `update_shape` 更新 `html` / `state`。
-- 提交 GenUI 提案时，服务端会自动执行脚本语法与轻 DOM 初始化预检（失败直接 `400` 返回原因并阻断脏提案进入画布）；提交后可通过 `get_pending_diff` 查看客户端真实挂载后的 `runtimeHealth`。
+- 提交 GenUI 提案时，服务端会自动执行脚本语法与轻 DOM 初始化预检（失败直接 `400` 返回原因并阻断脏提案进入画布）；也可提前调 `eval_genui_html` 独立预检，提交后可通过 `get_pending_diff` 查看客户端真实挂载后的 `runtimeHealth`。
+- 组件库读写与画布 UI 对等：可用 `get_genui_spec`、`list_genui_library`、`save_genui_template`（传 `id` 原地更新母版）与 `delete_genui_template`；CLI 传大段 JSON 支持 `@file.json` 或 `-`（stdin）。
 
 ## 字段速记
 
