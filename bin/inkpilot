@@ -55,8 +55,9 @@ function readArguments(values) {
 	if (values.length === 0) return {}
 	if (value === '--file' && values.length === 2 && file) raw = fs.readFileSync(file, 'utf8')
 	else if (value === '-' && values.length === 1) raw = fs.readFileSync(0, 'utf8')
+	else if (values.length === 1 && value.startsWith('@') && value.length > 1) raw = fs.readFileSync(value.slice(1), 'utf8')
 	else if (values.length === 1) raw = value
-	else throw new Error('Usage: inkpilot call <tool> [JSON | - | --file path]')
+	else throw new Error('Usage: inkpilot call <tool> [JSON | - | @file.json | --file path]')
 	const args = JSON.parse(raw)
 	if (!args || typeof args !== 'object' || Array.isArray(args)) {
 		throw new Error('Tool arguments must be a JSON object')
@@ -96,7 +97,7 @@ function usage() {
 	console.log(`InkPilot CLI (API: ${API})
 
 Usage:
-  inkpilot list                                   List the running server's MCP tools\n  inkpilot call <tool> [JSON | - | --file path]    Call any tool with JSON, stdin or a JSON file\n  inkpilot health                                 Check server status & active file
+  inkpilot list                                   List the running server's MCP tools\n  inkpilot call <tool> [JSON | - | @file | --file path] Call any tool with JSON, stdin or a JSON file\n  inkpilot app list [query]                       Discover user GenUI apps (L0)\n  inkpilot app help <appId>                       Inspect a single user GenUI app (L1)\n  inkpilot app run <appId> <action> [JSON | @file | -] Invoke a user GenUI app action\n  inkpilot health                                 Check server status & active file
   inkpilot files                                  List workspace .tldr projects
   inkpilot brief [selection|page]                 Fetch token-efficient Markdown brief
   inkpilot context [pageId]                       Fetch structured canvas context JSON
@@ -124,6 +125,21 @@ async function main() {
 	}
 	if (cmd === 'list' && rest.length === 0) return listTools()
 	if (cmd === 'call' && rest[0]) return callTool(rest[0], rest.slice(1))
+	if (cmd === 'app') {
+		const [sub, ...appRest] = rest
+		if (sub === 'list') {
+			const qs = appRest[0] ? `?q=${encodeURIComponent(appRest[0])}` : ''
+			return print(await request('GET', `/api/genui/apps${qs}`), false)
+		}
+		if (sub === 'help' && appRest[0]) {
+			return print(await request('GET', `/api/genui/apps?appId=${encodeURIComponent(appRest[0])}`), false)
+		}
+		if (sub === 'run' && appRest[0] && appRest[1]) {
+			const args = readArguments(appRest.slice(2))
+			return print(await request('POST', `/api/genui/apps/${encodeURIComponent(appRest[0])}/invoke`, { action: appRest[1], args }), false)
+		}
+		throw new Error('Usage: inkpilot app <list [query] | help <appId> | run <appId> <action> [JSON | @file | -]>')
+	}
 	if (cmd === 'health') return print(await request('GET', '/health'))
 	if (cmd === 'files') return print(await request('GET', '/api/files'))
 	if (cmd === 'brief') {

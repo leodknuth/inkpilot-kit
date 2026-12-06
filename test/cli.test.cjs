@@ -29,6 +29,21 @@ test('discovers live MCP tools and preserves native JSON arguments and results',
 			res.end(JSON.stringify({ commits: [] }))
 			return
 		}
+		if (req.url === '/api/genui/apps/app-1/invoke') {
+			const chunks = []
+			for await (const chunk of req) chunks.push(chunk)
+			const body = JSON.parse(Buffer.concat(chunks))
+			res.end(JSON.stringify({ ok: true, invoked: body }))
+			return
+		}
+		if (req.url?.startsWith('/api/genui/apps?appId=')) {
+			res.end(JSON.stringify({ ok: true, level: 'L1', app: { appId: 'app-1' } }))
+			return
+		}
+		if (req.url?.startsWith('/api/genui/apps')) {
+			res.end(JSON.stringify({ ok: true, level: 'L0', apps: [{ appId: 'app-1' }] }))
+			return
+		}
 		const chunks = []
 		for await (const chunk of req) chunks.push(chunk)
 		const { id, method, params } = JSON.parse(Buffer.concat(chunks))
@@ -64,6 +79,7 @@ test('discovers live MCP tools and preserves native JSON arguments and results',
 	for (const [argv, stdin] of [
 		[[JSON.stringify(data)], undefined],
 		[['-'], JSON.stringify(data)],
+		[['@' + jsonPath], undefined],
 		[['--file', jsonPath], undefined],
 	]) {
 		const called = await run(baseUrl, ['call', 'new_live_tool', ...argv], stdin)
@@ -76,4 +92,10 @@ test('discovers live MCP tools and preserves native JSON arguments and results',
 	assert.match(error.stderr, /Tool unavailable/)
 	assert.match((await run(baseUrl, ['call', 'new_live_tool', '[]'])).stderr, /JSON object/)
 	assert.deepEqual(JSON.parse((await run(baseUrl, ['git-log'])).stdout), { commits: [] })
+	assert.equal(JSON.parse((await run(baseUrl, ['app', 'list'])).stdout).level, 'L0')
+	assert.equal(JSON.parse((await run(baseUrl, ['app', 'help', 'app-1'])).stdout).level, 'L1')
+	assert.deepEqual(
+		JSON.parse((await run(baseUrl, ['app', 'run', 'app-1', 'ping', '@' + jsonPath])).stdout).invoked,
+		{ action: 'ping', args: data }
+	)
 })
